@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Ask frontier Claude (headless Claude Code, your normal Claude login) for advice.
+#
+#   ask-claude "Why does this test fail intermittently?" < test_output.txt
+#   cat src/parser.py | ask-claude "Suggest a cleaner way to handle nested quotes"
+#
+# Claude only sees the question and whatever you pipe in, not your files.
+# Print mode cannot edit files or run commands, so it answers; you apply the changes.
+# Each call uses your Claude plan quota.
+set -euo pipefail
+[ $# -ge 1 ] || { sed -n '2,10p' "$0"; exit 1; }
+question="$1"
+
+LAB="$(dirname "$(readlink -f "$0")")/.."
+CLAUDE_EXE=""
+[ -f "$LAB/lab.env" ] && . "$LAB/lab.env"
+
+# Windows user profile as a WSL path, e.g. /mnt/c/Users/you
+WINHOME=$(wslpath "$(cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')")
+CLAUDE=${CLAUDE_EXE:-$WINHOME/.local/bin/claude.exe}
+[ -x "$CLAUDE" ] || { echo "ask-claude: Claude Code not found at $CLAUDE (set CLAUDE_EXE in lab.env)" >&2; exit 1; }
+
+SYS="You are being consulted by a smaller local coding agent working in a repository you cannot see. \
+Answer the question directly and concisely, with concrete steps or code. Only use what is in the prompt."
+
+# Run from a neutral Windows folder so Claude Code doesn't load an unrelated project's context.
+cd "$WINHOME/AppData/Local/Temp"
+
+# Any piped stdin is passed through: claude -p uses it as context for the question.
+exec timeout 600 "$CLAUDE" -p "$question" --append-system-prompt "$SYS"

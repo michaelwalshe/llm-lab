@@ -1,0 +1,6 @@
+shop.db is a SQLite database (tables: customers, products, orders, order_items). The sqlite3 command-line tool may not be installed; you can use python3's sqlite3 module to inspect the schema and test queries.
+
+Write q2.sql: a single SQLite query giving, for each product category and each month of 2025 that has revenue, the revenue from 'completed' orders (sum of qty * unit_price) and the percentage change from that category's previous month with revenue.
+Columns, in this order: category, month (format 'YYYY-MM'), revenue (rounded to 2dp), pct_change (rounded to 1dp; NULL for the category's first month). Compute pct_change from unrounded revenue. Order by category, then month.
+
+Test it against shop.db, then reply with the query and the first 5 rows of the result.

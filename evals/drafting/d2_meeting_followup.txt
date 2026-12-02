@@ -1,0 +1,10 @@
+INSTRUCTION:
+Turn these rough meeting notes into a follow-up email to the attendees. Include a two-sentence summary, a list of decisions, and a table or list of actions with owner and due date. Do not add actions, owners or dates that are not in the notes; if an action has no owner or date, say "TBC". British English, plain and concise.
+
+INPUT:
+weekly sync 4 Nov - Priya, Tom, Jo, Alex
+- data quality: 3% of customer records missing postcode. Tom to write dedupe + postcode check script by Fri 8 Nov
+- agreed: we will NOT migrate records older than 2015 (archive instead) - Jo to confirm w/ legal, no date yet
+- dashboard: Priya demoed v2. everyone happy, ship to pilot group on 11 Nov
+- risk: vendor API rate limit (100 req/min) might slow nightly load. someone to look at batching
+- next sync 11 Nov same time

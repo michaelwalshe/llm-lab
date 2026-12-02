@@ -1,0 +1,24 @@
+name: gputest
+services:
+  cdi-deploy:
+    image: docker.io/library/ubuntu:24.04
+    command: ["bash", "-c", "ls /dev/dxg && ls /usr/lib/wsl/lib | head -3"]
+    security_opt: [label=disable]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: cdi
+              device_ids: ["nvidia.com/gpu=all"]
+              capabilities: [gpu]
+  nvidia-gpus:
+    image: docker.io/library/ubuntu:24.04
+    command: ["bash", "-c", "ls /dev/dxg && ls /usr/lib/wsl/lib | head -3"]
+    security_opt: [label=disable]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

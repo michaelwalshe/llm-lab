@@ -1,0 +1,12 @@
+INSTRUCTION:
+Draft a reply to the email below. Decline the request for a three-week delay to go-live, explain why (the cutover weekend of 14-15 March is fixed because the legacy system's support contract ends on 31 March), and offer two alternatives: (1) move the reporting module to a second release two weeks after go-live, and (2) add an extra user acceptance testing session in the week of 2 March. Keep a constructive tone. British English, under 200 words, sign off as "Alex".
+
+INPUT:
+Subject: Go-live date
+
+Hi Alex,
+
+Our finance team is stretched with year-end and I don't think we'll have finished testing the new reports in time. Can we push go-live back three weeks to early April? I appreciate this is late notice.
+
+Thanks,
+Sam

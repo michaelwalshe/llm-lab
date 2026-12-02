@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Local LLM lab control script (also on PATH as llm-lab via ~/.local/bin/llm-lab).
+#   llm-lab up        start llama-server, Open WebUI and Hermes, wait until ready
+#   llm-lab down      stop everything (frees GPU and RAM)
+#   llm-lab status    containers, loaded model, GPU memory, URLs
+#   llm-lab logs [llama|webui|hermes]
+#
+# Uses podman-compose, not docker-compose: only podman-compose passes the
+# CDI GPU device (nvidia.com/gpu=all) through on Podman 4.9.
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+TAILNET_HOST=""
+[ -f lab.env ] && . ./lab.env
+
+wait_http() {  # url, label, max seconds
+  for ((i = 0; i < $3; i += 5)); do
+    [ "$(curl -s -m 5 -o /dev/null -w '%{http_code}' "$1")" = 200 ] && { echo "  $2 ready"; return 0; }
+    sleep 5
+  done
+  echo "  $2 NOT ready after $3s" >&2; return 1
+}
+
+status() {
+  podman ps -a --filter label=io.podman.compose.project=llm-lab --format '  {{.Names}}  {{.Status}}'
+  echo "  GPU memory: $(timeout 10 nvidia-smi --query-gpu=memory.used,memory.total --format=csv,noheader || echo unavailable)"
+  curl -s -m 5 127.0.0.1:8080/v1/models 2>/dev/null | python3 -c '
+import json, sys
+for m in json.load(sys.stdin).get("data", []):
+    s = m.get("status", {})
+    print("  model", m["id"] + ":", s.get("value", s) if isinstance(s, dict) else s)' 2>/dev/null || echo "  llama-server not reachable"
+  echo "  Open WebUI: http://127.0.0.1:3000 (this PC)${TAILNET_HOST:+  |  tailnet: https://$TAILNET_HOST/chat}"
+  echo "  API: http://127.0.0.1:8080/v1 (OpenAI)  |  http://127.0.0.1:8080 (Anthropic)"
+}
+
+case "${1:-status}" in
+  up)
+    podman-compose up -d >/dev/null 2>&1
+    wait_http http://localhost:8080/health llama-server 120
+    wait_http http://localhost:3000/ "Open WebUI" 240
+    status ;;
+  down)   podman-compose down >/dev/null 2>&1 && echo "  stopped" ;;
+  status) status ;;
+  logs)   podman logs -f --tail 50 "llm-lab-${2:-llama}" ;;
+  *)      sed -n '2,7p' "$0"; exit 1 ;;
+esac

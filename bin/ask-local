@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Send one instruction (plus optional stdin text) to the local llama-server and print the answer.
+
+Usage:
+  ask-local "Summarise the errors in this log" < app.log
+  ask-local --big "Review this design note for gaps" < note.md
+  ask-local --think "Find the off-by-one bug" < loop.py
+
+Options:
+  --big           use Qwen3.6 35B-A3B (slower; more knowledge) instead of the default 9B
+  --fast          the 9B (now the default; kept for old commands)
+  --model ID      any model id from config/models.ini
+  --think         let the model reason first (slower, better on hard problems)
+  --max-tokens N  cap on the answer length (default 4096)
+
+Runs entirely on this PC: nothing is sent to an external service.
+"""
+import argparse, json, sys, urllib.error, urllib.request
+
+URL = "http://127.0.0.1:8080/v1/chat/completions"
+
+p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+p.add_argument("instruction")
+p.add_argument("--fast", action="store_true")
+p.add_argument("--big", action="store_true")
+p.add_argument("--model", default="qwen3.5-9b")
+p.add_argument("--think", action="store_true")
+p.add_argument("--max-tokens", type=int, default=4096)
+a = p.parse_args()
+
+model = "qwen3.6-35b-a3b" if a.big else a.model
+content = a.instruction
+if not sys.stdin.isatty():
+    text = sys.stdin.read()
+    if text.strip():
+        content += "\n\n<input>\n" + text + "\n</input>"
+
+body = {
+    "model": model,
+    "messages": [{"role": "user", "content": content}],
+    "max_tokens": a.max_tokens + (8192 if a.think else 0),
+    "chat_template_kwargs": {"enable_thinking": a.think},
+}
+req = urllib.request.Request(URL, data=json.dumps(body).encode(), headers={"Content-Type": "application/json"})
+try:
+    r = json.load(urllib.request.urlopen(req, timeout=1800))
+except urllib.error.URLError as e:
+    sys.exit(f"ask-local: llama-server not reachable at {URL} ({e}). Start it with: ~/llm-lab/llm up")
+
+msg = r["choices"][0]["message"]
+answer = (msg.get("content") or "").strip()
+if not answer:
+    sys.exit("ask-local: empty answer (ran out of tokens while thinking?) - retry with a higher --max-tokens")
+print(answer)
+t = r.get("timings", {})
+if t:
+    print(f"[ask-local: {model}, {t.get('prompt_n', 0)} in / {t.get('predicted_n', 0)} out tokens, "
+          f"{t.get('predicted_per_second', 0):.1f} tok/s]", file=sys.stderr)

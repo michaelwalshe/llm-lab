@@ -1,0 +1,20 @@
+# Starts the local LLM lab (llama-server, Open WebUI, Hermes) when WSL starts.
+# Installed by setup/06-autostart.sh to ~/.config/systemd/user/.
+# Like trmnl-stack.service, this runs compose explicitly: Podman's restart policy
+# alone doesn't bring containers back after a cold WSL boot.
+# Uses podman-compose (not docker-compose) so the GPU device reaches llama-server.
+
+[Unit]
+Description=Local LLM lab compose stack
+After=podman.socket network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=%h/llm-lab
+TimeoutStartSec=600
+ExecStart=/usr/bin/podman-compose up -d
+ExecStop=/usr/bin/podman-compose down
+
+[Install]
+WantedBy=default.target

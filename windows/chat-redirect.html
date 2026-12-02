@@ -1,0 +1,14 @@
+<!doctype html>
+<!-- Served by `tailscale serve` at /chat (see tailscale-serve.ps1). Open WebUI can't run under a
+     sub-path (hard-coded root asset paths), so it lives on its own HTTPS port and /chat redirects there. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chat</title>
+<script>location.replace("https://" + location.hostname + ":8443/");</script>
+</head>
+<body>
+<p>Redirecting to <a id="l" href="/">the chat</a>…</p>
+<script>document.getElementById("l").href = "https://" + location.hostname + ":8443/";</script>
+</body>
+</html>

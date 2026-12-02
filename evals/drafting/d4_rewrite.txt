@@ -1,0 +1,5 @@
+INSTRUCTION:
+Rewrite the paragraph below to be clear and concise: at most 70 words, active voice, British English, no jargon. Keep every factual point. Reply with only the rewritten paragraph.
+
+INPUT:
+In terms of the overall situation going forward, it is felt by the team that there is a significant amount of value that could potentially be unlocked by means of leveraging the new data platform in order to facilitate a reduction in the time that is currently being spent on the manual preparation of the monthly regulatory returns, which at the present moment in time takes approximately five working days each month, and which it is anticipated could be reduced to around one day, subject to the successful completion of the data validation work that is scheduled to be carried out during the course of Q1.

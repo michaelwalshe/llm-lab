@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Claude Code (WSL install) running against the LOCAL model, for side-by-side comparisons.
+# Not a daily driver: Claude Code's large system prompt is slow to process locally.
+#
+#   cc-local                 interactive, in the current directory
+#   cc-local -p "task"       one-shot
+#   CC_LOCAL_MODEL=qwen3.5-9b cc-local
+#
+# Uses its own config dir (~/.claude-local) so it never mixes with your normal Claude Code setup.
+set -euo pipefail
+export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh" >/dev/null
+
+MODEL="${CC_LOCAL_MODEL:-qwen3.6-35b-a3b}"
+export CLAUDE_CONFIG_DIR="$HOME/.claude-local"
+export ANTHROPIC_BASE_URL="http://127.0.0.1:8080"    # no /v1: Claude Code appends /v1/messages
+export ANTHROPIC_AUTH_TOKEN="local"
+export ANTHROPIC_MODEL="$MODEL"
+export ANTHROPIC_DEFAULT_OPUS_MODEL="$MODEL"
+export ANTHROPIC_DEFAULT_SONNET_MODEL="$MODEL"
+export ANTHROPIC_DEFAULT_HAIKU_MODEL="$MODEL"         # background calls too, so nothing goes to the cloud
+export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+# Unknown model id -> Claude Code assumes a 1M window and would never compact. Match llama-server's ctx-size.
+export CLAUDE_CODE_MAX_CONTEXT_TOKENS=65536
+
+exec claude "$@"

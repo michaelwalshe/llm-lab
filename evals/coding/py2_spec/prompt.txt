@@ -1,0 +1,10 @@
+Write summarise.py (Python 3 standard library only) that reads transactions.csv from the current directory and writes summary.json.
+
+transactions.csv columns: date (YYYY-MM-DD), category, amount, description.
+- amount may contain a pound sign and thousands separators (e.g. "£1,234.50"); negative amounts are refunds and count as negative.
+- Skip rows whose amount is blank.
+- Category names must be trimmed and lowercased before grouping.
+
+summary.json format: an object keyed by month "YYYY-MM" (sorted ascending). Each month maps category -> total for that month, rounded to 2 decimal places, plus a key "_total" with the month's overall total (also 2dp). Categories within a month are sorted alphabetically, with "_total" last.
+
+Run your script on the provided file to check it works. Reply with the contents of summary.json.

@@ -1,0 +1,1 @@
+orders.py contains one long function, process(). Refactor it for readability: split it into at least three smaller functions with clear names, add type hints to every function, and add a docstring to process(). process() must keep the same name, signature and exact behaviour (same output for any input). Reply with a short summary of the new structure.

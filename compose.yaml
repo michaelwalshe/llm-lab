@@ -1,0 +1,94 @@
+# Local LLM lab: one inference server, shared by every harness and chat UI.
+#   Start:  llm-lab up      (wraps `podman-compose up -d` and waits until ready)
+#   Stop:   llm-lab down
+# Use podman-compose, not docker-compose: docker-compose via the Podman socket drops the
+# CDI GPU device, so llama-server silently runs on the CPU.
+#
+# Network exposure:
+#   llama-server  -> 127.0.0.1:8080 only (WSL + Windows on this PC). No auth, so never on the LAN.
+#   open-webui    -> 127.0.0.1:3000 only. Reached from phones via Tailscale HTTPS (windows/tailscale-serve.ps1):
+#                    https://<your-pc>.<tailnet>.ts.net:8443  proxies to 127.0.0.1:3000
+#                    https://<your-pc>.<tailnet>.ts.net/chat  redirects there (windows/chat-redirect.html)
+#                    Open WebUI can't run under a sub-path itself: its build hard-codes root asset paths.
+#   hermes        -> no ports. Talks out to Telegram and to llama on the compose network.
+
+name: llm-lab
+
+services:
+  llama:
+    image: ghcr.io/ggml-org/llama.cpp:server-cuda
+    container_name: llm-lab-llama
+    devices:
+      - nvidia.com/gpu=all          # CDI device from nvidia-ctk (setup/01-gpu-containers.sh)
+    security_opt:
+      - label=disable
+    volumes:
+      - ./models:/models:ro
+      - ./config/models.ini:/config/models.ini:ro
+    ports:
+      - "127.0.0.1:8080:8080"
+    # Router mode: models defined in config/models.ini, loaded on first request.
+    # Only one model in memory at a time (the 35B MoE needs nearly all VRAM and ~12GB RAM).
+    command: >
+      --host 0.0.0.0 --port 8080
+      --models-preset /config/models.ini
+      --models-max 1
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: llm-lab-webui
+    depends_on:
+      - llama
+    environment:
+      ENABLE_OLLAMA_API: "false"
+      OPENAI_API_BASE_URL: "http://llama:8080/v1"
+      OPENAI_API_KEY: "none"
+      WEBUI_NAME: "Local LLM lab"
+      DEFAULT_MODELS: "qwen3.5-9b"        # default chat model; the 35B is still in the picker
+      # Web search: DuckDuckGo (no API key). Queries leave the PC; the model doesn't.
+      # NOTE: Open WebUI saves every setting to webui.db on first start and the saved value then wins,
+      # so these env vars (and DEFAULT_MODELS) only matter for a fresh volume. On this install they were
+      # written to the database by setup/07-webui-settings.sh; change them in Admin Panel > Settings.
+      ENABLE_WEB_SEARCH: "true"
+      WEB_SEARCH_ENGINE: "duckduckgo"
+      WEB_SEARCH_RESULT_COUNT: "5"
+      BYPASS_WEB_SEARCH_EMBEDDING_AND_RETRIEVAL: "true"   # pass pages straight to the model; no local embedding model
+      # Native tool calling: the model decides when to search, so plain questions stay fast.
+      DEFAULT_MODEL_PARAMS: '{"function_calling": "native"}'
+      # Web search toggle on by default in every new chat, for every model.
+      DEFAULT_MODEL_METADATA: '{"defaultFeatureIds": ["web_search"]}'
+    volumes:
+      - webui-data:/app/backend/data
+    ports:
+      - "127.0.0.1:3000:8080"
+    restart: unless-stopped
+
+  hermes:
+    # Hermes Agent + messaging gateway (Telegram). The container is the sandbox:
+    # it sees only ./hermes (config, memory, secrets) and ./workspace.
+    image: docker.io/nousresearch/hermes-agent:stable
+    container_name: llm-lab-hermes
+    depends_on:
+      - llama
+    # Rootless Podman: keep-id:uid=10000 maps host uid 1000 (you) onto the image's hermes
+    # user (10000), so files it writes in ./workspace and ./hermes stay yours on the WSL side.
+    # (Plain keep-id + HERMES_UID=1000 fails: keep-id already creates a uid-1000 user.)
+    user: root
+    userns_mode: "keep-id:uid=10000,gid=10000"
+    environment:
+      HERMES_WRITE_SAFE_ROOT: "/workspace:/opt/data"
+      HERMES_API_TIMEOUT: "1800"
+    volumes:
+      - ./hermes:/opt/data
+      - ./workspace:/workspace
+    command: gateway run
+    restart: unless-stopped
+
+volumes:
+  webui-data:

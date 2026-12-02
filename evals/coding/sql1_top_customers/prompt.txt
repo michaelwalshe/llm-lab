@@ -1,0 +1,6 @@
+shop.db is a SQLite database (tables: customers, products, orders, order_items). The sqlite3 command-line tool may not be installed; you can use python3's sqlite3 module to inspect the schema and test queries.
+
+Write q1.sql: a single SQLite query returning the top 5 customers by revenue from orders with status 'completed' placed in calendar year 2025. Revenue is the sum of qty * unit_price over the order's items.
+Columns, in this order: customer_name, order_count (number of distinct qualifying orders), revenue (rounded to 2 decimal places). Order by revenue descending.
+
+Test it against shop.db, then reply with the query and its result.

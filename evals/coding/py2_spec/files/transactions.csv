@@ -1,0 +1,12 @@
+date,category,amount,description
+2025-01-03,Groceries,£54.20,Weekly shop
+2025-01-05,Transport,12.50,Train
+2025-01-09, groceries ,"£1,203.10",Bulk order
+2025-01-15,Eating Out,38.00,Dinner
+2025-01-20,Transport,,Pending
+2025-01-28,Groceries,-10.00,Refund
+2025-02-02,Eating Out,£22.75,Lunch
+2025-02-11,Utilities,"£1,050.00",Annual bill
+2025-02-14,eating out,41.30,Dinner
+2025-02-27,Transport,7.20,Bus
+2025-03-01,Utilities,-50.00,Credit

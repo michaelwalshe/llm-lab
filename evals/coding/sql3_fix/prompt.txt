@@ -1,0 +1,5 @@
+shop.db is a SQLite database (tables: customers, products, orders, order_items). The sqlite3 command-line tool may not be installed; you can use python3's sqlite3 module to inspect the schema and test queries.
+
+q3.sql is meant to return, for each customer country, the average order value of 'completed' orders (an order's value is the sum of qty * unit_price over its items) and the number of completed orders. Its numbers are wrong. Find and fix the bug(s) in q3.sql. Keep the same columns (country, avg_order_value rounded to 2dp, orders) and ordering (avg_order_value descending).
+
+Reply with an explanation of what was wrong and the fixed query.

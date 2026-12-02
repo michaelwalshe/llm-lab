@@ -1,0 +1,13 @@
+# Copy to %USERPROFILE%\.wslconfig (merge with any existing settings), then run: wsl --shutdown
+[general]
+# Keep the WSL VM running when no terminal is open, so the stack and Hermes stay up.
+instanceIdleTimeout=-1
+
+[wsl2]
+# Mirrored networking: WSL ports bound to 127.0.0.1 are reachable from Windows on 127.0.0.1.
+networkingMode=mirrored
+vmIdleTimeout=-1
+# MoE expert layers of the 35B model live in system RAM (~12-20GB). The default limit is 50%
+# of host RAM. On a 32GB PC, 26GB leaves ~6GB for Windows. Adjust for your RAM.
+memory=26GB
+swap=8GB

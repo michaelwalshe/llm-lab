@@ -1,0 +1,12 @@
+INSTRUCTION:
+Write a one-page project status update (markdown) for a steering group from the facts below. Sections: Summary (with an overall RAG status and one-line reason), Progress this period, Risks and issues, Decisions needed, Next steps. Use only the facts given; do not invent figures. British English, no marketing language.
+
+INPUT:
+Project: CRM data migration. Period: October.
+- 6 of 9 source tables migrated and reconciled (row counts match).
+- Remaining 3 tables (contacts, activities, attachments) planned for November.
+- Attachments: 1.2 TB, transfer estimated at 4 days on current bandwidth; target window is 2 days.
+- Budget: 62% spent, 67% of planned work done.
+- Test environment was down 3 days in mid-October; recovered, no data loss.
+- Need steering group to choose: pay for a temporary bandwidth upgrade, or migrate attachments after go-live.
+- Go-live still planned for 14 March.
