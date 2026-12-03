@@ -1,11 +1,11 @@
 # Large or machine-specific
-models/
-workspace/
+/models/
+/workspace/
 evals/results/
 
 # Hermes runtime data: memory, sessions, logs and .env with the Telegram bot token.
 # The tracked template is config/hermes/config.yaml.
-hermes/
+/hermes/
 
 # Local settings (tailnet name, Windows paths). Template: lab.env.example
 lab.env

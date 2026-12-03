@@ -19,8 +19,8 @@ Models:
 
 | Model | Role | Speed on the test PC |
 |---|---|---|
-| Qwen3.5 9B (Q4_K_M, 5.7GB) | Default. Fits entirely on the GPU. | ~21 tokens/s |
-| Qwen3.6 35B-A3B (UD-IQ4_XS, 17.7GB) | Bigger mixture-of-experts model. Expert layers sit in system RAM. Used by Hermes. | ~13-15 tokens/s, ~350 tokens/s reading |
+| Qwen3.5 9B (Q4_K_M, 5.7GB) | Default for chat, pi, ask-local and Hermes. Fits entirely on the GPU. | ~21 tokens/s |
+| Qwen3.6 35B-A3B (UD-IQ4_XS, 17.7GB) | Bigger mixture-of-experts model. Expert layers sit in system RAM. Pick it in pi, Open WebUI or with `ask-local --big`. | ~13-15 tokens/s, ~350 tokens/s reading |
 
 ## Architecture
 
@@ -80,6 +80,7 @@ bash setup/06-autostart.sh        # start with WSL
 llm-lab status                    # containers, loaded model, GPU memory, URLs
 llm-lab up | down                 # start or stop everything
 llm-lab logs [llama|webui|hermes]
+llm-lab unload [model]            # free GPU and RAM now instead of waiting 15 min
 
 pi                                # coding agent on the 9B (switch model inside pi)
 echo "..." | ask-local "Summarise this"         # one-shot, 9B; --big for the 35B
@@ -114,7 +115,7 @@ config/
   claude-code/skills/     local-llm skill for Claude Code on Windows
 bin/                      ask-local, ask-claude, cc-local
 setup/                    numbered setup scripts and the systemd unit
-windows/                  .wslconfig example, Tailscale serve script, /chat redirect
+windows/                  .wslconfig example, Tailscale serve, /chat redirect, keep-awake task
 bench/                    tuning sweeps, smoke and idle tests
 evals/                    eval tasks, checkers and runner
 docs/                     SETUP.md, TROUBLESHOOTING.md

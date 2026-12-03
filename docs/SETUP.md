@@ -140,7 +140,7 @@ pi has a built-in llama.cpp provider, but in print mode (`-p`) it found no model
 
 Hermes Agent runs as the `hermes` service in [`compose.yaml`](../compose.yaml), with [`config/hermes/config.yaml`](../config/hermes/config.yaml) as its template:
 
-- **Model:** the 35B via `http://llama:8080/v1` on the compose network. Hermes refuses context windows under 64k, so it is pinned to 65,536.
+- **Model:** the 9B (`qwen3.5-9b`) via `http://llama:8080/v1` on the compose network. Hermes refuses context windows under 64k, so it is pinned to 65,536. To use the 35B, set `default: "qwen3.6-35b-a3b"` under `model:` in `hermes/config.yaml` and run `podman restart llm-lab-hermes`.
 - **Terminal:** runs inside the container, working in `/workspace`. `HERMES_WRITE_SAFE_ROOT` limits file writes to `/workspace` and its own data folder.
 - **Approvals:** manual. Risky commands are put to you in Telegram; no answer in 5 minutes counts as no. Scheduled jobs can't run risky commands. `git push*` is always denied.
 - **Web search:** works without API keys (Hermes rotates through free search services).
@@ -177,6 +177,29 @@ The stack starts with **WSL**, not with Windows. If nothing else starts WSL at l
 Idle unloading is `sleep-idle-seconds = 900` in `config/models.ini`. After 15 minutes without requests the loaded model sleeps: GPU memory drops to ~1.5GB and the server's RAM to ~0.5GB. The next request wakes it (5 seconds for the 9B, about a minute for the 35B). Change the number and run `podman restart llm-lab-llama`. `bench/idle-test.sh` and `bench/wake-test.sh` check this.
 
 **Check** (PowerShell): `wsl --shutdown`, wait, open Ubuntu, run `llm-lab status`. All three containers should be up and Hermes should answer on Telegram.
+
+### Keeping the PC awake while in use (optional)
+
+Windows only counts keyboard and mouse input as activity, so a PC left alone will sleep in the middle of a chat from your phone. A PC woken by Wake-on-LAN and not touched can go back to sleep after about two minutes.
+
+[`windows/keep-awake.ps1`](../windows/keep-awake.ps1) checks llama-server every minute and asks Windows not to sleep while a model is loaded. When the model goes to sleep after its idle time, the request is dropped and the normal Windows sleep timer applies again. Install it as a logon task (PowerShell, no elevation needed):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File \\wsl.localhost\Ubuntu\home\<you>\llm-lab\windows\install-keep-awake.ps1
+```
+
+It copies the script to `%LOCALAPPDATA%\llm-lab\` and registers the task `llm-lab-keep-awake`. Run the installer again after changing the script.
+
+**Check:** send a chat message, wait a minute, then look at `%LOCALAPPDATA%\llm-lab\keep-awake.log` for "model loaded: keeping PC awake". In an elevated PowerShell, `powercfg /requests` lists `powershell.exe` under SYSTEM.
+
+### Waking the PC from your phone (optional)
+
+With Wake-on-LAN enabled on the network card, the PC wakes from sleep when it receives a "magic packet". The packet only works inside your home network; it can't go over Tailscale, because Tailscale sleeps with the PC.
+
+- **At home:** any Wake-on-LAN app on the phone, using the PC's Ethernet MAC address and your network's broadcast address (for example `192.168.0.255`), port 9.
+- **Away:** use an always-on device at home that runs Tailscale (a Raspberry Pi, an old phone), or a router with a built-in wake option, to send the packet for you. Don't forward the wake port to the internet.
+
+After waking, WSL and the containers carry on where they left off (set `vmIdleTimeout=-1` in `.wslconfig` so WSL itself doesn't shut down), Tailscale reconnects in a few seconds, and Telegram delivers any messages Hermes missed.
 
 ## 7. Web search in the chat
 

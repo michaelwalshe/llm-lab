@@ -4,6 +4,7 @@
 #   llm-lab down      stop everything (frees GPU and RAM)
 #   llm-lab status    containers, loaded model, GPU memory, URLs
 #   llm-lab logs [llama|webui|hermes]
+#   llm-lab unload [model]   unload a model now (default: every loaded or sleeping one)
 #
 # Uses podman-compose, not docker-compose: only podman-compose passes the
 # CDI GPU device (nvidia.com/gpu=all) through on Podman 4.9.
@@ -32,6 +33,35 @@ for m in json.load(sys.stdin).get("data", []):
   echo "  API: http://127.0.0.1:8080/v1 (OpenAI)  |  http://127.0.0.1:8080 (Anthropic)"
 }
 
+model_states() {  # prints "id status" per model
+  curl -s -m 5 127.0.0.1:8080/v1/models | python3 -c '
+import json, sys
+for m in json.load(sys.stdin).get("data", []):
+    s = m.get("status", {})
+    print(m["id"], s.get("value", s) if isinstance(s, dict) else s)'
+}
+
+unload() {  # optional model id; default all that aren't unloaded
+  local states targets m
+  states=$(model_states) || { echo "  llama-server not reachable" >&2; return 1; }
+  if [ -n "${1:-}" ]; then
+    grep -q "^$1 " <<<"$states" || { echo "  unknown model: $1 (known: $(cut -d' ' -f1 <<<"$states" | xargs))" >&2; return 1; }
+    targets=$1
+  else
+    targets=$(awk '$2 != "unloaded" {print $1}' <<<"$states")
+  fi
+  [ -n "$targets" ] || { echo "  nothing loaded"; return 0; }
+  for m in $targets; do
+    curl -s -m 30 -X POST 127.0.0.1:8080/models/unload \
+      -H 'Content-Type: application/json' -d "{\"model\": \"$m\"}" >/dev/null
+    for ((i = 0; i < 30; i++)); do   # unloading finishes a few seconds after the request
+      model_states | grep -q "^$m unloaded" && { echo "  $m unloaded"; continue 2; }
+      sleep 1
+    done
+    echo "  $m still not unloaded after 30s" >&2
+  done
+}
+
 case "${1:-status}" in
   up)
     podman-compose up -d >/dev/null 2>&1
@@ -41,5 +71,6 @@ case "${1:-status}" in
   down)   podman-compose down >/dev/null 2>&1 && echo "  stopped" ;;
   status) status ;;
   logs)   podman logs -f --tail 50 "llm-lab-${2:-llama}" ;;
-  *)      sed -n '2,7p' "$0"; exit 1 ;;
+  unload) unload "${2:-}" ;;
+  *)      sed -n '2,8p' "$0"; exit 1 ;;
 esac

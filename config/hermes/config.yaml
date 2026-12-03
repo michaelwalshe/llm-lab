@@ -1,0 +1,25 @@
+# Hermes Agent config (mounted at /opt/data/config.yaml in the llm-lab-hermes container).
+# Secrets (Telegram token, allowed users) live in .env next to this file, not here.
+
+model:
+  default: "qwen3.5-9b"
+  provider: "custom"
+  base_url: "http://llama:8080/v1"     # llama-server on the compose network
+  api_key: "no-key"
+  context_length: 65536                # Hermes refuses local windows under 64k
+
+terminal:
+  backend: local                       # "local" = inside this container, which only sees /workspace and /opt/data
+  cwd: "/workspace"
+  timeout: 180
+
+approvals:
+  mode: manual                         # ask in Telegram before any command Hermes flags as dangerous
+  timeout: 300                         # no answer in 5 minutes = denied
+  cron_mode: deny
+  unattended_mode: deny
+  deny:
+    - "git push*"
+platforms:
+  telegram:
+    enabled: true
